@@ -364,18 +364,39 @@ export class Renderer {
           ctx.fill();
         }
       } else if (st.type === 'watchtower') {
-        // Tower legs & platform
-        ctx.fillStyle = '#6e472b';
+        // Tower timber legs, cross-bracing & snowy platform
+        ctx.fillStyle = '#5e3b22';
         ctx.fillRect(-14, -28, 28, 36);
-        ctx.fillStyle = '#99643d';
-        ctx.fillRect(-20, -34, 40, 12);
         ctx.strokeStyle = '#3d2414';
         ctx.lineWidth = 2;
-        ctx.strokeRect(-20, -34, 40, 12);
-        // Brazier flame on top
-        ctx.fillStyle = '#ffb84d';
         ctx.beginPath();
-        ctx.arc(0, -39, 6 + Math.sin(world.totalTime * 10) * 1.5, 0, Math.PI * 2);
+        ctx.moveTo(-13, -24);
+        ctx.lineTo(13, 6);
+        ctx.moveTo(13, -24);
+        ctx.lineTo(-13, 6);
+        ctx.stroke();
+        // Platform + snowy rim
+        ctx.fillStyle = '#99643d';
+        ctx.fillRect(-22, -36, 44, 13);
+        ctx.strokeRect(-22, -36, 44, 13);
+        ctx.fillStyle = '#e6f2fa';
+        ctx.fillRect(-22, -38, 44, 4);
+        // Crossbow turret + brazier flame
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -31);
+        ctx.lineTo(16, -31);
+        ctx.moveTo(10, -37);
+        ctx.lineTo(10, -25);
+        ctx.stroke();
+        ctx.fillStyle = '#ff9f43';
+        ctx.beginPath();
+        ctx.arc(-8, -42, 6 + Math.sin(world.totalTime * 10) * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff3b0';
+        ctx.beginPath();
+        ctx.arc(-8, -42, 3, 0, Math.PI * 2);
         ctx.fill();
       } else if (st.type === 'forge') {
         ctx.fillStyle = '#57626e';
@@ -441,47 +462,79 @@ export class Renderer {
 
       const bob = Math.sin(e.anim) * 2.5;
       if (e.kind === 'wolf') {
+        // Tail & legs
+        ctx.strokeStyle = '#7c93a8';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-14, 2 + bob);
+        ctx.lineTo(-22, -4 + bob);
+        ctx.stroke();
         ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
         ctx.beginPath();
-        ctx.ellipse(0, bob, 16, 11, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, bob, 17, 11.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Frost mane tuft
+        ctx.fillStyle = '#dcebf7';
+        ctx.beginPath();
+        ctx.ellipse(5, bob - 1, 8, 6, 0, 0, Math.PI * 2);
         ctx.fill();
         // Ears
+        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
         ctx.beginPath();
         ctx.moveTo(-9, -6 + bob);
-        ctx.lineTo(-14, -17 + bob);
+        ctx.lineTo(-14, -18 + bob);
         ctx.lineTo(-3, -10 + bob);
         ctx.moveTo(9, -6 + bob);
-        ctx.lineTo(14, -17 + bob);
+        ctx.lineTo(14, -18 + bob);
         ctx.lineTo(3, -10 + bob);
         ctx.fill();
       } else if (e.kind === 'stalker') {
-        ctx.fillStyle = 'rgba(255, 50, 90, 0.16)';
+        ctx.fillStyle = 'rgba(255, 45, 95, 0.22)';
         ctx.beginPath();
-        ctx.arc(0, bob, 22, 0, Math.PI * 2);
+        ctx.arc(0, bob, 25, 0, Math.PI * 2);
         ctx.fill();
+        // Shadow wisps
+        ctx.strokeStyle = '#47284f';
+        ctx.lineWidth = 3;
+        for (let k = -1; k <= 1; k++) {
+          ctx.beginPath();
+          ctx.moveTo(k * 7, 8 + bob);
+          ctx.lineTo(k * 12, 18 + bob * 1.3);
+          ctx.stroke();
+        }
         ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
         ctx.beginPath();
-        ctx.moveTo(0, -18 + bob);
-        ctx.lineTo(15, 10 + bob);
+        ctx.moveTo(0, -20 + bob);
+        ctx.lineTo(16, 10 + bob);
         ctx.lineTo(0, 5 + bob);
-        ctx.lineTo(-15, 10 + bob);
+        ctx.lineTo(-16, 10 + bob);
         ctx.closePath();
         ctx.fill();
       } else {
-        // Rime Brute
+        // Rime Brute Boss
+        ctx.fillStyle = 'rgba(120, 210, 255, 0.2)';
+        ctx.beginPath();
+        ctx.arc(0, bob, 31, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
         ctx.beginPath();
-        ctx.arc(0, bob, 22, 0, Math.PI * 2);
+        ctx.arc(0, bob, 23, 0, Math.PI * 2);
         ctx.fill();
-        // Ice spikes on shoulders
-        ctx.fillStyle = '#b8ebff';
+        ctx.strokeStyle = '#9fdcff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Ice crystal spires on shoulders
+        ctx.fillStyle = '#c4f0ff';
         ctx.beginPath();
         ctx.moveTo(-16, -8 + bob);
-        ctx.lineTo(-24, -24 + bob);
-        ctx.lineTo(-8, -16 + bob);
+        ctx.lineTo(-26, -27 + bob);
+        ctx.lineTo(-7, -17 + bob);
         ctx.moveTo(16, -8 + bob);
-        ctx.lineTo(24, -24 + bob);
-        ctx.lineTo(8, -16 + bob);
+        ctx.lineTo(26, -27 + bob);
+        ctx.lineTo(7, -17 + bob);
+        ctx.moveTo(-5, -18 + bob);
+        ctx.lineTo(0, -32 + bob);
+        ctx.lineTo(5, -18 + bob);
         ctx.fill();
       }
 
@@ -801,6 +854,29 @@ export class Renderer {
       w * 0.5,
       61,
     );
+
+    // Boss Raid HP Bar when a Rime Brute is active
+    const boss = world.enemies.find((e) => e.kind === 'brute');
+    if (boss) {
+      const bw = 320;
+      const bx = w * 0.5 - bw * 0.5;
+      const by = 86;
+      ctx.fillStyle = 'rgba(20, 14, 24, 0.88)';
+      ctx.strokeStyle = '#ff6b6b';
+      this.roundRect(ctx, bx, by, bw, 28, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      this.roundRect(ctx, bx + 10, by + 16, bw - 20, 7, 3);
+      ctx.fill();
+      ctx.fillStyle = '#ff5277';
+      this.roundRect(ctx, bx + 10, by + 16, Math.max(0, (bw - 20) * (boss.hp / boss.maxHp)), 7, 3);
+      ctx.fill();
+      ctx.fillStyle = '#ffd1dc';
+      ctx.font = 'bold 10.5px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`STORM RAID BOSS: RIME BRUTE  (${Math.ceil(boss.hp)}/${boss.maxHp} HP)`, w * 0.5, by + 12);
+    }
 
     // 3. Top-Right Minimap
     const mmW = 164;
