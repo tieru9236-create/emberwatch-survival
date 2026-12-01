@@ -34,6 +34,17 @@ export class SurvivalWorld {
     this.particles = [];
     this.floaters = [];
     this.snowflakes = [];
+    this.footprints = [];
+    this.windAngle = 2.65;
+    this.sheltered = false;
+    this.stepDist = 0;
+    this.medals = {
+      spark: false,
+      palisade: false,
+      forger: false,
+      relic: false,
+      beacon: false,
+    };
 
     this.mode = 'title'; // title | play | victory | gameover
     this.day = 1;
@@ -347,6 +358,10 @@ export class SurvivalWorld {
     this.structures.push(st);
     this.stats.built++;
     this.stats.score += rec.id === 'beacon' ? 1500 : 140;
+    if (rec.id === 'campfire') this.medals.spark = true;
+    if (rec.id === 'wall' || rec.id === 'watchtower') this.medals.palisade = true;
+    if (rec.id === 'forge') this.medals.forger = true;
+    if (rec.id === 'beacon') this.medals.beacon = true;
     sound.playBuild();
     this.emitParticles(x, y, '#ffbc5e', 16, 115);
     this.addFloater(x, y - 24, `Built ${rec.name}`, '#ffd97d');
@@ -542,8 +557,35 @@ export class SurvivalWorld {
     if (sprinting) this.player.stamina = Math.max(0, this.player.stamina - 24 * dt);
     else this.player.stamina = Math.min(100, this.player.stamina + 18 * dt);
 
+    const prevX = this.player.x;
+    const prevY = this.player.y;
     this.player.x = Math.max(36, Math.min(WORLD_W - 36, this.player.x + this.player.vx * dt));
     this.player.y = Math.max(36, Math.min(WORLD_H - 36, this.player.y + this.player.vy * dt));
+
+    // Snow footprints trail
+    this.stepDist += Math.hypot(this.player.x - prevX, this.player.y - prevY);
+    if (this.stepDist > 18) {
+      this.stepDist = 0;
+      this.footprints.push({ x: this.player.x, y: this.player.y + 8, angle: this.player.angle, life: 12, maxLife: 12 });
+      if (this.footprints.length > 48) this.footprints.shift();
+    }
+    for (let i = this.footprints.length - 1; i >= 0; i--) {
+      this.footprints[i].life -= dt;
+      if (this.footprints[i].life <= 0) this.footprints.splice(i, 1);
+    }
+
+    // Windchill direction & timber wall shelter check
+    this.windAngle = 2.55 + Math.sin(this.totalTime * 0.09) * 0.38;
+    const wxDir = Math.cos(this.windAngle);
+    const wyDir = Math.sin(this.windAngle);
+    this.sheltered = this.structures.some((st) => {
+      if (st.type !== 'wall' && st.type !== 'watchtower') return false;
+      const d = Math.hypot(st.x - this.player.x, st.y - this.player.y);
+      if (d > 115) return false;
+      const dot = ((this.player.x - st.x) * wxDir + (this.player.y - st.y) * wyDir) / (d || 1);
+      return dot > 0.2;
+    });
+    if (this.player.inv.coil > 0) this.medals.relic = true;
 
     if (this.player.attackCd > 0) this.player.attackCd -= dt;
     if (this.player.shootCd > 0) this.player.shootCd -= dt;
@@ -555,6 +597,7 @@ export class SurvivalWorld {
     const biome = this.getBiomeAt(this.player.x, this.player.y);
     let warmRate = -(1.4 + night * 4.2 + this.blizzard * 2.1) * biome.cold;
     if (this.player.gear.cloak && warmRate < 0) warmRate *= 0.55;
+    if (this.sheltered && warmRate < 0) warmRate *= 0.5;
     if (this.player.gear.torch) warmRate += 2.6;
 
     for (const st of this.structures) {

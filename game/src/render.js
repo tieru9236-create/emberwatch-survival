@@ -61,6 +61,7 @@ export class Renderer {
     ctx.translate(ox, oy);
 
     this.drawTerrain(ctx, world, camX, camY, w, h);
+    this.drawGroundEffects(ctx, world);
     this.drawStructures(ctx, world);
     this.drawNodes(ctx, world, camX, camY, w, h);
     this.drawEnemies(ctx, world);
@@ -145,6 +146,38 @@ export class Renderer {
         }
       }
     }
+  }
+
+  drawGroundEffects(ctx, world) {
+    // Warm melted-snow earth rings under heat sources
+    for (const st of world.structures) {
+      if (st.warmth > 0) {
+        const rad = st.type === 'beacon' ? 108 : st.type === 'campfire' ? 84 : 66;
+        const g = ctx.createRadialGradient(st.x, st.y, 12, st.x, st.y, rad);
+        g.addColorStop(0, 'rgba(92, 62, 42, 0.62)');
+        g.addColorStop(0.6, 'rgba(66, 54, 42, 0.34)');
+        g.addColorStop(1, 'rgba(66, 54, 42, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Snow footprints trail
+    for (const fp of world.footprints) {
+      ctx.save();
+      ctx.translate(fp.x, fp.y);
+      ctx.rotate(fp.angle);
+      ctx.globalAlpha = Math.max(0, (fp.life / fp.maxLife) * 0.42);
+      ctx.fillStyle = '#0e1824';
+      ctx.beginPath();
+      ctx.ellipse(-2, -3, 3.5, 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(2, 3, 3.5, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   }
 
   drawNodes(ctx, world, camX, camY, w, h) {
@@ -665,12 +698,12 @@ export class Renderer {
   drawHUD(ctx, world, w, h) {
     const p = world.player;
 
-    // 1. Top-Left Vitals Panel
+    // 1. Top-Left Vitals + Windchill Compass & 5 Medals Panel
     ctx.save();
-    ctx.fillStyle = 'rgba(13, 20, 30, 0.84)';
-    ctx.strokeStyle = 'rgba(255, 204, 120, 0.32)';
+    ctx.fillStyle = 'rgba(13, 20, 30, 0.86)';
+    ctx.strokeStyle = 'rgba(255, 204, 120, 0.35)';
     ctx.lineWidth = 1.5;
-    this.roundRect(ctx, 16, 16, 248, 128, 12);
+    this.roundRect(ctx, 16, 16, 256, 174, 12);
     ctx.fill();
     ctx.stroke();
 
@@ -680,12 +713,12 @@ export class Renderer {
       ctx.textAlign = 'left';
       ctx.fillText(label, 28, y + 11);
       ctx.textAlign = 'right';
-      ctx.fillText(`${Math.ceil(val)}/${max}`, 250, y + 11);
+      ctx.fillText(`${Math.ceil(val)}/${max}`, 258, y + 11);
       ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      this.roundRect(ctx, 28, y + 16, 222, 8, 4);
+      this.roundRect(ctx, 28, y + 16, 230, 8, 4);
       ctx.fill();
       ctx.fillStyle = color;
-      this.roundRect(ctx, 28, y + 16, Math.max(0, 222 * (val / max)), 8, 4);
+      this.roundRect(ctx, 28, y + 16, Math.max(0, 230 * (val / max)), 8, 4);
       ctx.fill();
     };
 
@@ -693,6 +726,53 @@ export class Renderer {
     drawBar(52, 'HUNGER', p.hunger, 100, '#f5a642');
     drawBar(80, 'WARMTH', p.warmth, 100, '#5bc0eb');
     drawBar(108, 'STAMINA', p.stamina, 100, '#5ce08b');
+
+    // Windchill Compass & Shelter badge
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    this.roundRect(ctx, 28, 136, 230, 22, 5);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(42, 147);
+    ctx.rotate(world.windAngle);
+    ctx.strokeStyle = '#8be4ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.lineTo(6, 0);
+    ctx.lineTo(2, -3.5);
+    ctx.moveTo(6, 0);
+    ctx.lineTo(2, 3.5);
+    ctx.stroke();
+    ctx.restore();
+    ctx.font = 'bold 10.5px "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#b9d6e8';
+    ctx.fillText(`WIND ${Math.round(12 + world.blizzard * 42)}kt`, 56, 151);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = world.sheltered ? '#6ef5a4' : '#ffb86b';
+    ctx.fillText(world.sheltered ? 'SHELTERED (-50% COLD)' : 'EXPOSED', 252, 151);
+
+    // 5 Survival Medals row
+    const medalDefs = [
+      ['spark', 'FIRE'],
+      ['palisade', 'WALL'],
+      ['forger', 'FORGE'],
+      ['relic', 'RELIC'],
+      ['beacon', 'RESCUE'],
+    ];
+    medalDefs.forEach(([mk, label], idx) => {
+      const mx = 28 + idx * 47;
+      const unlocked = world.medals[mk];
+      ctx.fillStyle = unlocked ? 'rgba(255, 212, 82, 0.25)' : 'rgba(255,255,255,0.05)';
+      ctx.strokeStyle = unlocked ? '#ffd452' : 'rgba(255,255,255,0.14)';
+      this.roundRect(ctx, mx, 163, 43, 19, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = unlocked ? '#ffd452' : '#6c7c8e';
+      ctx.font = 'bold 9.5px "Segoe UI", sans-serif';
+      ctx.fillText(label, mx + 21.5, 176);
+    });
 
     // 2. Top-Center Day/Night & Mission Banner
     ctx.fillStyle = 'rgba(13, 20, 30, 0.86)';
@@ -763,9 +843,9 @@ export class Renderer {
     // 4. Optional Left Craft Panel (C key)
     if (world.craftOpen) {
       const px = 16;
-      const py = 158;
+      const py = 200;
       const pw = 290;
-      const ph = 420;
+      const ph = 415;
       ctx.fillStyle = 'rgba(13, 20, 30, 0.92)';
       ctx.strokeStyle = 'rgba(255, 204, 120, 0.45)';
       this.roundRect(ctx, px, py, pw, ph, 12);

@@ -77,6 +77,11 @@ function setupShowcaseShot(shotName) {
     world.player.angle = -0.15;
     world.player.swingTimer = 0.16;
     world.player.swingDir = -0.15;
+    world.sheltered = true;
+    world.medals = { spark: true, palisade: true, forger: true, relic: true, beacon: false };
+    for (let i = 0; i < 7; i++) {
+      world.footprints.push({ x: cx - 55 + i * 12, y: cy + 28 - i * 3, angle: -0.2, life: 6 + i, maxLife: 12 });
+    }
 
     world.spawnEnemy('wolf', cx + 105, cy - 6);
     world.enemies[0].hp = 24;
@@ -162,6 +167,11 @@ function setupShowcaseShot(shotName) {
     world.player.x = cx + 28;
     world.player.y = cy + 12;
     world.player.angle = 0.05;
+    world.sheltered = true;
+    world.medals = { spark: true, palisade: true, forger: true, relic: true, beacon: false };
+    for (let i = 0; i < 6; i++) {
+      world.footprints.push({ x: cx - 35 + i * 11, y: cy + 32 - i * 4, angle: -0.25, life: 7 + i, maxLife: 12 });
+    }
 
     world.spawnEnemy('brute', cx + 150, cy + 16);
     world.enemies[0].hp = 112;
@@ -195,17 +205,20 @@ function setupShowcaseShot(shotName) {
     world.player.inv = { wood: 9, stone: 5, berry: 3, iron: 2, resin: 1, coil: 0, ration: 2, salve: 1 };
     world.stats = { gathered: 94, built: 18, slain: 23, score: 6840 };
 
-    place('campfire', -170, 55);
-    place('watchtower', -260, -45);
-    place('watchtower', -60, -90);
-    place('wall', -220, 125);
-    place('wall', -160, 125);
-    place('beacon', -210, 15); // triggers victory mode & golden sky beam on left while card sits cleanly right
+    place('campfire', -195, 65);
+    place('watchtower', -290, -35);
+    place('watchtower', -115, -85);
+    place('wall', -255, 130);
+    place('wall', -195, 130);
+    place('beacon', -235, 10); // golden sky beam clearly visible on left while victory card sits on right
 
-    world.player.x = cx - 125;
-    world.player.y = cy + 72;
+    world.medals = { spark: true, palisade: true, forger: true, relic: true, beacon: true };
+    world.sheltered = true;
+    world.player.x = cx - 155;
+    world.player.y = cy + 80;
     world.camera.x = cx;
     world.camera.y = cy;
+    return;
   }
 
   world.camera.x = world.player.x;
